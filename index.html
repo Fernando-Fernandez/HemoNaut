@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>HemoNaut</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene"></canvas>
+
+  <!-- ============================ HUD ============================ -->
+  <div id="hud" class="hidden" aria-hidden="true">
+    <div class="hud-row hud-top">
+      <div class="panel panel-left">
+        <div class="gauge">
+          <div class="gauge-label">HULL INTEGRITY</div>
+          <div class="bar"><span id="integrity-fill"></span></div>
+          <div class="gauge-value"><span id="integrity-value">100</span>%</div>
+        </div>
+        <div class="gauge">
+          <div class="gauge-label">LUMEN OCCLUSION</div>
+          <div class="bar bar-warn"><span id="blockage-fill"></span></div>
+          <div class="gauge-value"><span id="blockage-value">0</span>%</div>
+        </div>
+      </div>
+
+      <div class="panel panel-center">
+        <div class="objective-label">PRIMARY OBJECTIVE</div>
+        <div id="objective">NAVIGATE THE INTERNAL CAROTID</div>
+        <div class="route">
+          <div class="bar bar-route"><span id="route-fill"></span></div>
+          <div class="route-meta">
+            <span>ROUTE <b id="route-pct">0</b>%</span>
+            <span>REMAINING <b id="route-remaining">0</b> mm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel panel-right">
+        <div class="readout"><span class="k">BIOSCORE</span><span class="v" id="score">0</span></div>
+        <div class="readout"><span class="k">FLOW VELOCITY</span><span class="v" id="velocity">1.60 m/s</span></div>
+        <div class="readout"><span class="k">TRAVEL DEPTH</span><span class="v" id="depth">0 mm</span></div>
+        <div class="readout"><span class="k">THREATS CLEARED</span><span class="v" id="threats">0</span></div>
+      </div>
+    </div>
+
+    <div id="banner-stack"></div>
+
+    <div class="hud-row hud-bottom">
+      <div class="panel panel-scan">
+        <div class="gauge-label">TACTICAL SCAN</div>
+        <div class="scan-name" id="scan-name">NO CONTACT</div>
+        <div class="scan-meta">
+          <span>RANGE <b id="scan-range">--</b></span>
+          <span>IMPACTS <b id="scan-impacts">--</b></span>
+        </div>
+        <div class="scan-auth" id="scan-auth">STANDBY</div>
+      </div>
+      <div class="panel panel-hints" id="hints">
+        <span><b>WASD</b> steer</span><span><b>SPACE</b> ablation</span><span><b>X</b> ultrasonic</span>
+        <span><b>SHIFT</b> boost</span><span><b>CTRL</b> slow</span><span><b>Q/E</b> bank</span><span><b>F</b> deploy</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== TOUCH CONTROLS ====================== -->
+  <div id="touch" class="hidden">
+    <div id="stick" class="stick"><span id="stick-knob"></span></div>
+    <div class="touch-buttons">
+      <button class="tbtn" data-act="pulse">PULSE</button>
+      <button class="tbtn tbtn-fire" data-act="fire">FIRE</button>
+      <button class="tbtn" data-act="deploy">DEPLOY</button>
+    </div>
+  </div>
+
+  <!-- ========================= OVERLAYS ========================= -->
+  <div id="overlay" class="overlay">
+    <div class="card" id="card-brief">
+      <div class="crest">HEMO<span>NAUT</span></div>
+      <div class="subtitle">ENDOVASCULAR STRIKE CRAFT &mdash; MISSION BRIEFING</div>
+
+      <div class="brief-grid">
+        <div class="brief-block">
+          <h3>PATIENT STATUS</h3>
+          <ul>
+            <li>Subject: 54 y/o, unruptured saccular aneurysm.</li>
+            <li>Site: right internal carotid, ophthalmic segment.</li>
+            <li>Dome: 7.4 mm. Neck: 4.1 mm. Rupture risk: <b class="bad">ELEVATED</b>.</li>
+            <li>Lumen contaminated with fibrin, thrombus and embolic debris.</li>
+          </ul>
+        </div>
+        <div class="brief-block">
+          <h3>FLIGHT DOCTRINE</h3>
+          <ul>
+            <li><b>Steer</b> with WASD or the arrow keys. The lumen bends constantly &mdash; counter-steer against centrifugal drift.</li>
+            <li><b>All weapons fire straight up.</b> Line the target up above the craft.</li>
+            <li><b>Do no harm.</b> Red cells, white cells and platelets are healthy tissue. Destroying them is punished heavily &mdash; one white cell costs more bioscore than an embolus is worth.</li>
+            <li><b>Integrity is impacts only.</b> The hull is damaged by collisions and vessel-wall contact &mdash; never by your own weapons.</li>
+            <li><b>Deploy</b> the flow diverter with <b>F</b> at the aneurysm neck.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot dot-rbc"></i>Red cell</span>
+        <span><i class="dot dot-wbc"></i>White cell</span>
+        <span><i class="dot dot-plt"></i>Platelet</span>
+        <span><i class="dot dot-fib"></i>Fibrin</span>
+        <span><i class="dot dot-clot"></i>Thrombus</span>
+        <span><i class="dot dot-emb"></i>Embolus</span>
+        <span><i class="dot dot-plq"></i>Plaque</span>
+        <span><i class="dot dot-vir"></i>Virus</span>
+      </div>
+
+      <button class="primary" id="btn-start">BEGIN PROCEDURE</button>
+      <div class="fineprint">Prototype build &mdash; not a medical simulation.</div>
+    </div>
+
+    <div class="card hidden" id="card-result">
+      <div class="result-title" id="result-title">PROCEDURE COMPLETE</div>
+      <div class="result-sub" id="result-sub">Flow diverter deployed across the aneurysm neck.</div>
+      <div class="result-grid">
+        <div><span class="k">BIOSCORE</span><span class="v" id="r-score">0</span></div>
+        <div><span class="k">HULL INTEGRITY</span><span class="v" id="r-integrity">0%</span></div>
+        <div><span class="k">THREATS CLEARED</span><span class="v" id="r-threats">0</span></div>
+        <div><span class="k">COLLATERAL HITS</span><span class="v" id="r-collateral">0</span></div>
+        <div><span class="k">ROUTE COMPLETED</span><span class="v" id="r-route">0%</span></div>
+        <div><span class="k">DEPLOYMENT</span><span class="v" id="r-deploy">NONE</span></div>
+      </div>
+      <button class="primary" id="btn-restart">NEW PROCEDURE</button>
+    </div>
+  </div>
+</div>
+
+<!--
+  Classic scripts, loaded in dependency order. Deliberately not ES modules:
+  module fetches are blocked under the file:// protocol, and this page must run
+  by opening index.html directly, with no server and no build step [spec 11.1].
+-->
+<script src="src/utils.js"></script>
+<script src="src/config.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/input.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/weapons.js"></script>
+<script src="src/effects.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/vessel.js"></script>
+<script src="src/ship.js"></script>
+<script src="src/director.js"></script>
+<script src="src/game.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
