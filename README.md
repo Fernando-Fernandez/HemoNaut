@@ -5,8 +5,6 @@ patient's internal carotid toward a cerebral aneurysm, clearing pathology,
 sparing healthy blood components, and deploying a flow-diverting stent at the
 treatment site.
 
-Built to [Specifications.md](Specifications.md).
-
 ## Running it
 
 Open `index.html` in a browser. That is the whole procedure — no server, no
